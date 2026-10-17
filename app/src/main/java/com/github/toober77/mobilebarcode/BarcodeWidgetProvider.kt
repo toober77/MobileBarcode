@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.widget.RemoteViews
 import android.widget.Toast
@@ -45,6 +46,12 @@ class BarcodeWidgetProvider : AppWidgetProvider() {
         private const val BULB_WIDTH_DP = 44
         /** 外圈半透明邊框（widget_background 的 inset），四邊各 8dp */
         private const val FRAME_DP = 8
+        /**
+         * 條碼圖與白色卡片邊緣的距離（widget_barcode 的 padding），四邊各 4dp。
+         * 白色卡片圓角半徑 12dp：矩形角落內縮 4dp 後距圓心 8√2 ≈ 11.3dp < 12dp，
+         * 因此條碼區域永遠落在圓角內，不會被裁切。
+         */
+        private const val CONTENT_INSET_DP = 4
         /** 避免超過 RemoteViews 點陣圖大小限制 */
         private const val MAX_BITMAP_SIDE = 1400
 
@@ -62,8 +69,8 @@ class BarcodeWidgetProvider : AppWidgetProvider() {
             // 直向時寬度取 MIN_WIDTH、高度取 MAX_HEIGHT
             val wDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 } ?: 250
             val hDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: 110
-            var wPx = ((wDp - BULB_WIDTH_DP - 2 * FRAME_DP) * density).roundToInt().coerceAtLeast(1)
-            var hPx = ((hDp - 2 * FRAME_DP) * density).roundToInt().coerceAtLeast(1)
+            var wPx = ((wDp - BULB_WIDTH_DP - 2 * FRAME_DP - 2 * CONTENT_INSET_DP) * density).roundToInt().coerceAtLeast(1)
+            var hPx = ((hDp - 2 * FRAME_DP - 2 * CONTENT_INSET_DP) * density).roundToInt().coerceAtLeast(1)
             val big = maxOf(wPx, hPx)
             if (big > MAX_BITMAP_SIDE) {
                 wPx = wPx * MAX_BITMAP_SIDE / big; hPx = hPx * MAX_BITMAP_SIDE / big
@@ -71,6 +78,7 @@ class BarcodeWidgetProvider : AppWidgetProvider() {
             val bitmap = BarcodeRenderer.render(
                 code, store.settings(SettingsTarget.Widget), wPx, hPx,
                 placeholder = context.getString(R.string.widget_not_set),
+                background = Color.TRANSPARENT,
             )
 
             val views = RemoteViews(context.packageName, R.layout.widget_barcode)

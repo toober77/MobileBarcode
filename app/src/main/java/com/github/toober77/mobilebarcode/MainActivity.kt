@@ -78,11 +78,7 @@ class MainActivity : ComponentActivity() {
 }
 
 /** 預覽框比例：小工具約 4×2 格（扣掉燈泡欄），全螢幕為一般手機橫向比例 */
-private val SettingsTarget.previewAspect: Float
-    get() = when (this) {
-        SettingsTarget.Widget -> 190f / 94f
-        SettingsTarget.Fullscreen -> 20f / 9f
-    }
+private val SettingsTarget.previewAspect: Float get() = referenceAspect
 
 @Composable
 private fun SettingsScreen() {
@@ -179,26 +175,23 @@ private fun SettingsScreen() {
             )
         }
         Text(
-            "小工具與全螢幕各自有獨立的位置、大小與文字設定。可直接在預覽上拖曳移動、兩指縮放條碼大小",
+            "小工具與全螢幕各自有獨立的位置、大小與文字設定。可直接在預覽上拖曳移動、兩指縮放（寬高等比例）",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         // ---- 位置與大小 ----
-        LabeledSlider("大小", settings.scale, BarcodeSettings.MIN_SCALE..BarcodeSettings.MAX_SCALE, "${(settings.scale * 100).toInt()}%") {
-            update(settings.copy(scale = it))
+        LabeledSlider("條碼寬度", settings.width, BarcodeSettings.MIN_WIDTH..BarcodeSettings.MAX_WIDTH, "${(settings.width * 100).toInt()}%") {
+            update(settings.copy(width = it))
         }
-        LabeledSlider("條碼高度", settings.heightRatio, BarcodeSettings.MIN_HEIGHT_RATIO..BarcodeSettings.MAX_HEIGHT_RATIO, "%.2f".format(settings.heightRatio)) {
-            update(settings.copy(heightRatio = it))
+        LabeledSlider("條碼高度", settings.height, BarcodeSettings.MIN_HEIGHT..BarcodeSettings.MAX_HEIGHT, "${(settings.height * 100).toInt()}%") {
+            update(settings.copy(height = it))
         }
         LabeledSlider("水平位置", settings.offsetX, -1f..1f, positionLabel(settings.offsetX, "靠左", "靠右")) {
             update(settings.copy(offsetX = it))
         }
         LabeledSlider("垂直位置", settings.offsetY, -1f..1f, positionLabel(settings.offsetY, "靠上", "靠下")) {
             update(settings.copy(offsetY = it))
-        }
-        LabeledSlider("邊緣留白", settings.margin, 0f..BarcodeSettings.MAX_MARGIN, "${(settings.margin * 100).toInt()}%") {
-            update(settings.copy(margin = it))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("在條碼下方顯示號碼", Modifier.weight(1f))
@@ -295,7 +288,8 @@ private fun BarcodePreview(
             .aspectRatio(aspect)
             .clip(RoundedCornerShape(12.dp))
             .border(1.dp, Color(0xFFB0BEC5), RoundedCornerShape(12.dp))
-            .background(Color.White),
+            .background(Color.White)
+            .padding(4.dp),
     ) {
         val w = constraints.maxWidth
         val h = constraints.maxHeight
@@ -310,7 +304,7 @@ private fun BarcodePreview(
                 .pointerInput(w, h) {
                     detectTransformGestures { _, pan, zoom, _ ->
                         var s = current
-                        if (zoom != 1f) s = s.copy(scale = s.scale * zoom).clamped()
+                        if (zoom != 1f) s = s.zoomed(zoom)
                         s = BarcodeLayout.dragToOffset(w.toFloat(), h.toFloat(), s, pan.x, pan.y)
                         onChangeLatest(s)
                     }

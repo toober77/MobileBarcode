@@ -6,7 +6,10 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 
-/** 把手機條碼依照 [BarcodeSettings] 畫到指定大小的白底點陣圖上。 */
+/**
+ * 把手機條碼依照 [BarcodeSettings] 畫到指定大小的點陣圖上。
+ * [background] 預設白色；小工具傳入透明，由小工具本身的白色圓角卡片當底，避免方形白底被圓角裁切。
+ */
 object BarcodeRenderer {
 
     fun render(
@@ -15,12 +18,13 @@ object BarcodeRenderer {
         width: Int,
         height: Int,
         placeholder: String = "尚未設定手機條碼",
+        background: Int = Color.WHITE,
     ): Bitmap {
         val w = width.coerceAtLeast(1)
         val h = height.coerceAtLeast(1)
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
-        canvas.drawColor(Color.WHITE)
+        if (background != Color.TRANSPARENT) canvas.drawColor(background)
 
         if (!CarrierCode.isValid(code)) {
             val p = textPaint(h * 0.18f).apply { color = Color.DKGRAY }
