@@ -11,6 +11,7 @@ import kotlin.math.max
  * @param offsetY 垂直位置，-1 = 靠上、0 = 置中、1 = 靠下
  * @param margin 四周邊緣留白，佔畫面寬／高的比例（0 ~ 0.25）
  * @param showText 是否在條碼下方顯示號碼文字
+ * @param textSize 號碼文字區高度 ÷ 條碼高度（0.15 ~ 0.5）
  */
 data class BarcodeSettings(
     val scale: Float = 0.9f,
@@ -19,6 +20,7 @@ data class BarcodeSettings(
     val offsetY: Float = 0f,
     val margin: Float = 0.04f,
     val showText: Boolean = true,
+    val textSize: Float = DEFAULT_TEXT_SIZE,
 ) {
     fun clamped() = copy(
         scale = scale.coerceIn(MIN_SCALE, MAX_SCALE),
@@ -26,6 +28,7 @@ data class BarcodeSettings(
         offsetX = offsetX.coerceIn(-1f, 1f),
         offsetY = offsetY.coerceIn(-1f, 1f),
         margin = margin.coerceIn(0f, MAX_MARGIN),
+        textSize = textSize.coerceIn(MIN_TEXT_SIZE, MAX_TEXT_SIZE),
     )
 
     companion object {
@@ -35,7 +38,9 @@ data class BarcodeSettings(
         const val MAX_HEIGHT_RATIO = 0.6f
         const val MAX_MARGIN = 0.25f
         /** 文字區高度相對於條碼高度的比例 */
-        const val TEXT_HEIGHT_FRACTION = 0.3f
+        const val DEFAULT_TEXT_SIZE = 0.3f
+        const val MIN_TEXT_SIZE = 0.15f
+        const val MAX_TEXT_SIZE = 0.5f
     }
 }
 
@@ -60,7 +65,7 @@ object BarcodeLayout {
 
         var width = availW * st.scale
         var barH = width * st.heightRatio
-        var textH = if (st.showText) barH * BarcodeSettings.TEXT_HEIGHT_FRACTION else 0f
+        var textH = if (st.showText) barH * st.textSize else 0f
         // 太高放不下時，等比例縮小
         val total = barH + textH
         if (total > availH && total > 0f) {

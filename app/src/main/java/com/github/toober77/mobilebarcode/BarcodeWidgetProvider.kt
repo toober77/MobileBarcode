@@ -43,6 +43,8 @@ class BarcodeWidgetProvider : AppWidgetProvider() {
     companion object {
         const val ACTION_TOGGLE_BRIGHTNESS = "com.github.toober77.mobilebarcode.TOGGLE_BRIGHTNESS"
         private const val BULB_WIDTH_DP = 44
+        /** 外圈半透明邊框（widget_background 的 inset），四邊各 8dp */
+        private const val FRAME_DP = 8
         /** 避免超過 RemoteViews 點陣圖大小限制 */
         private const val MAX_BITMAP_SIDE = 1400
 
@@ -60,14 +62,14 @@ class BarcodeWidgetProvider : AppWidgetProvider() {
             // 直向時寬度取 MIN_WIDTH、高度取 MAX_HEIGHT
             val wDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 } ?: 250
             val hDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: 110
-            var wPx = ((wDp - BULB_WIDTH_DP) * density).roundToInt().coerceAtLeast(1)
-            var hPx = (hDp * density).roundToInt().coerceAtLeast(1)
+            var wPx = ((wDp - BULB_WIDTH_DP - 2 * FRAME_DP) * density).roundToInt().coerceAtLeast(1)
+            var hPx = ((hDp - 2 * FRAME_DP) * density).roundToInt().coerceAtLeast(1)
             val big = maxOf(wPx, hPx)
             if (big > MAX_BITMAP_SIDE) {
                 wPx = wPx * MAX_BITMAP_SIDE / big; hPx = hPx * MAX_BITMAP_SIDE / big
             }
             val bitmap = BarcodeRenderer.render(
-                code, store.settings, wPx, hPx,
+                code, store.settings(SettingsTarget.Widget), wPx, hPx,
                 placeholder = context.getString(R.string.widget_not_set),
             )
 

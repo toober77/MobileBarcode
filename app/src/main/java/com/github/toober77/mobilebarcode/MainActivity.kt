@@ -31,7 +31,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -43,6 +44,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -75,10 +77,12 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class PreviewMode(val label: String, val aspect: Float) {
-    Widget("小工具", 206f / 110f),
-    Fullscreen("全螢幕（橫向）", 20f / 9f),
-}
+/** 預覽框比例：小工具約 4×2 格（扣掉燈泡欄），全螢幕為一般手機橫向比例 */
+private val SettingsTarget.previewAspect: Float
+    get() = when (this) {
+        SettingsTarget.Widget -> 190f / 94f
+        SettingsTarget.Fullscreen -> 20f / 9f
+    }
 
 @Composable
 private fun SettingsScreen() {
@@ -87,8 +91,19 @@ private fun SettingsScreen() {
 
     var input by remember { mutableStateOf(store.code) }
     var savedCode by remember { mutableStateOf(store.code) }
-    var settings by remember { mutableStateOf(store.settings) }
-    var previewMode by remember { mutableStateOf(PreviewMode.Widget) }
+    var widgetSettings by remember { mutableStateOf(store.settings(SettingsTarget.Widget)) }
+    var fullscreenSettings by remember { mutableStateOf(store.settings(SettingsTarget.Fullscreen)) }
+    var target by remember { mutableStateOf(SettingsTarget.Widget) }
+    // 目前正在編輯的那一組設定
+    val settings = if (target == SettingsTarget.Widget) widgetSettings else fullscreenSettings
+    fun update(s: BarcodeSettings) {
+        if (target == SettingsTarget.Widget) widgetSettings = s else fullscreenSettings = s
+    }
+    fun saveAll() {
+        store.setSettings(SettingsTarget.Widget, widgetSettings)
+        store.setSettings(SettingsTarget.Fullscreen, fullscreenSettings)
+        store.code = savedCode
+    }
     var canWrite by remember { mutableStateOf(BrightnessController.canWrite(context)) }
 
     val normalized = CarrierCode.normalize(input)
@@ -102,10 +117,9 @@ private fun SettingsScreen() {
     }
 
     // 設定變更後自動儲存並更新小工具（稍微延遲，避免拖曳滑桿時頻繁重繪）
-    LaunchedEffect(settings, savedCode) {
+    LaunchedEffect(widgetSettings, fullscreenSettings, savedCode) {
         delay(300)
-        store.settings = settings
-        store.code = savedCode
+        saveAll()
         BarcodeWidgetProvider.updateAll(context)
     }
 
@@ -145,51 +159,62 @@ private fun SettingsScreen() {
             modifier = Modifier.fillMaxWidth(),
         )
 
-        // ---- 預覽 ----
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("預覽：")
-            PreviewMode.entries.forEach { m ->
-                FilterChip(selected = previewMode == m, onClick = { previewMode = m }, label = { Text(m.label) })
+        // ---- 選擇要調整的畫面 ----
+        Text("調整畫面", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        TabRow(selectedTabIndex = target.ordinal) {
+            SettingsTarget.entries.forEach { t ->
+                Tab(
+                    selected = target == t,
+                    onClick = { target = t },
+                    text = { Text(if (t == SettingsTarget.Fullscreen) "全螢幕（橫向）" else t.label) },
+                )
             }
         }
-        BarcodePreview(
-            code = if (error == null) normalized else savedCode,
-            settings = settings,
-            aspect = previewMode.aspect,
-            onChange = { settings = it },
-        )
+        key(target) {
+            BarcodePreview(
+                code = if (error == null) normalized else savedCode,
+                settings = settings,
+                aspect = target.previewAspect,
+                onChange = { update(it) },
+            )
+        }
         Text(
-            "可直接在預覽上拖曳移動、兩指縮放條碼大小",
+            "小工具與全螢幕各自有獨立的位置、大小與文字設定。可直接在預覽上拖曳移動、兩指縮放條碼大小",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         // ---- 位置與大小 ----
         LabeledSlider("大小", settings.scale, BarcodeSettings.MIN_SCALE..BarcodeSettings.MAX_SCALE, "${(settings.scale * 100).toInt()}%") {
-            settings = settings.copy(scale = it)
+            update(settings.copy(scale = it))
         }
         LabeledSlider("條碼高度", settings.heightRatio, BarcodeSettings.MIN_HEIGHT_RATIO..BarcodeSettings.MAX_HEIGHT_RATIO, "%.2f".format(settings.heightRatio)) {
-            settings = settings.copy(heightRatio = it)
+            update(settings.copy(heightRatio = it))
         }
         LabeledSlider("水平位置", settings.offsetX, -1f..1f, positionLabel(settings.offsetX, "靠左", "靠右")) {
-            settings = settings.copy(offsetX = it)
+            update(settings.copy(offsetX = it))
         }
         LabeledSlider("垂直位置", settings.offsetY, -1f..1f, positionLabel(settings.offsetY, "靠上", "靠下")) {
-            settings = settings.copy(offsetY = it)
+            update(settings.copy(offsetY = it))
         }
         LabeledSlider("邊緣留白", settings.margin, 0f..BarcodeSettings.MAX_MARGIN, "${(settings.margin * 100).toInt()}%") {
-            settings = settings.copy(margin = it)
+            update(settings.copy(margin = it))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("在條碼下方顯示號碼", Modifier.weight(1f))
-            Switch(checked = settings.showText, onCheckedChange = { settings = settings.copy(showText = it) })
+            Switch(checked = settings.showText, onCheckedChange = { update(settings.copy(showText = it)) })
+        }
+        if (settings.showText) {
+            LabeledSlider("號碼文字大小", settings.textSize, BarcodeSettings.MIN_TEXT_SIZE..BarcodeSettings.MAX_TEXT_SIZE, "${(settings.textSize * 100).toInt()}%") {
+                update(settings.copy(textSize = it))
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { settings = BarcodeSettings(showText = settings.showText) }) { Text("重設位置與大小") }
+            OutlinedButton(onClick = { update(BarcodeSettings()) }) { Text("重設${target.label}設定") }
             Button(
                 enabled = CarrierCode.isValid(savedCode),
                 onClick = {
-                    store.settings = settings; store.code = savedCode
+                    saveAll()
                     context.startActivity(Intent(context, FullscreenBarcodeActivity::class.java))
                 },
             ) { Text("全螢幕顯示") }

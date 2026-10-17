@@ -14,8 +14,8 @@ android {
         applicationId = "com.github.toober77.mobilebarcode"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
 
     // 正式版簽章：從 repo 外的 properties 檔（或環境變數）讀取；找不到時不設定，專案仍可建置。

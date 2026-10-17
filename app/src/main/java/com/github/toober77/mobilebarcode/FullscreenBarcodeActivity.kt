@@ -1,5 +1,6 @@
 package com.github.toober77.mobilebarcode
 
+import android.content.pm.ActivityInfo
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
@@ -26,6 +27,8 @@ class FullscreenBarcodeActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 固定橫向，不隨感測器 180° 翻轉（Manifest 也設為 landscape）
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         window.attributes = window.attributes.apply {
             screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL
@@ -39,7 +42,7 @@ class FullscreenBarcodeActivity : ComponentActivity() {
 
         val store = SettingsStore(this)
         val code = store.code
-        val settings = store.settings
+        val settings = store.settings(SettingsTarget.Fullscreen)
 
         setContent {
             BoxWithConstraints(

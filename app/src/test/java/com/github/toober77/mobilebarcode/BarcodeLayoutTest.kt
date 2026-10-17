@@ -29,16 +29,24 @@ class BarcodeLayoutTest {
         val b = BarcodeLayout.compute(1000f, 100f, BarcodeSettings(scale = 1f, heightRatio = 0.5f, margin = 0f, showText = true))
         assertEquals(100f, b.height, eps)
         assertTrue(b.width < 1000f)
-        assertEquals(b.barHeight * BarcodeSettings.TEXT_HEIGHT_FRACTION, b.textHeight, eps)
+        assertEquals(b.barHeight * BarcodeSettings.DEFAULT_TEXT_SIZE, b.textHeight, eps)
+    }
+
+    @Test fun textSizeControlsTextHeight() {
+        val s = BarcodeSettings(scale = 0.5f, heightRatio = 0.2f, margin = 0f, showText = true, textSize = 0.5f)
+        val b = BarcodeLayout.compute(1000f, 500f, s)
+        assertEquals(50f, b.textHeight, eps)
+        assertEquals(0f, BarcodeLayout.compute(1000f, 500f, s.copy(showText = false)).textHeight, eps)
     }
 
     @Test fun clampsOutOfRangeValues() {
-        val s = BarcodeSettings(scale = 5f, heightRatio = -1f, offsetX = 3f, offsetY = -3f, margin = 1f).clamped()
+        val s = BarcodeSettings(scale = 5f, heightRatio = -1f, offsetX = 3f, offsetY = -3f, margin = 1f, textSize = 9f).clamped()
         assertEquals(BarcodeSettings.MAX_SCALE, s.scale, eps)
         assertEquals(BarcodeSettings.MIN_HEIGHT_RATIO, s.heightRatio, eps)
         assertEquals(1f, s.offsetX, eps)
         assertEquals(-1f, s.offsetY, eps)
         assertEquals(BarcodeSettings.MAX_MARGIN, s.margin, eps)
+        assertEquals(BarcodeSettings.MAX_TEXT_SIZE, s.textSize, eps)
     }
 
     @Test fun dragConvertsPixelsToOffset() {

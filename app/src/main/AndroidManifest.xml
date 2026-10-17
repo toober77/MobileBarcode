@@ -30,7 +30,7 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:launchMode="singleTask"
-            android:screenOrientation="sensorLandscape"
+            android:screenOrientation="landscape"
             android:taskAffinity="com.github.toober77.mobilebarcode.fullscreen"
             android:theme="@style/Theme.MobileBarcode.Fullscreen"
             tools:ignore="DiscouragedApi,LockedOrientationActivity" />
