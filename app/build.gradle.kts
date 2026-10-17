@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -13,13 +15,37 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
+    }
+
+    // 正式版簽章：從 repo 外的 properties 檔（或環境變數）讀取；找不到時不設定，專案仍可建置。
+    val releaseSigningFile = file(
+        System.getenv("MOBILEBARCODE_SIGNING_PROPERTIES")
+            ?: "/home/box/keystores/mobilebarcode-release.properties"
+    )
+    val releaseSigning = Properties().apply {
+        if (releaseSigningFile.isFile) releaseSigningFile.inputStream().use { load(it) }
+    }
+    fun signingValue(key: String, env: String): String? =
+        System.getenv(env) ?: releaseSigning.getProperty(key)
+    val releaseStoreFile = signingValue("storeFile", "MOBILEBARCODE_STORE_FILE")
+
+    signingConfigs {
+        if (releaseStoreFile != null && file(releaseStoreFile).isFile) {
+            create("release") {
+                storeFile = file(releaseStoreFile)
+                storePassword = signingValue("storePassword", "MOBILEBARCODE_STORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "MOBILEBARCODE_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "MOBILEBARCODE_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // 尚未在實機驗證 R8 縮減，先關閉以求穩定
+            isMinifyEnabled = false
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
