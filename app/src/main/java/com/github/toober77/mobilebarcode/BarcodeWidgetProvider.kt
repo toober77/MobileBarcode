@@ -1,0 +1,109 @@
+package com.github.toober77.mobilebarcode
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.widget.RemoteViews
+import android.widget.Toast
+import kotlin.math.roundToInt
+
+class BarcodeWidgetProvider : AppWidgetProvider() {
+
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        ids.forEach { updateWidget(context, manager, it) }
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle,
+    ) {
+        updateWidget(context, manager, id)
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        if (intent.action == ACTION_TOGGLE_BRIGHTNESS) {
+            when (BrightnessController.toggle(context)) {
+                null -> {
+                    Toast.makeText(context, R.string.toast_need_permission, Toast.LENGTH_LONG).show()
+                    runCatching {
+                        context.startActivity(BrightnessController.manageWriteSettingsIntent(context))
+                    }
+                }
+                true -> Toast.makeText(context, R.string.toast_brightness_on, Toast.LENGTH_SHORT).show()
+                false -> Toast.makeText(context, R.string.toast_brightness_off, Toast.LENGTH_SHORT).show()
+            }
+            updateAll(context)
+        }
+    }
+
+    companion object {
+        const val ACTION_TOGGLE_BRIGHTNESS = "com.github.toober77.mobilebarcode.TOGGLE_BRIGHTNESS"
+        private const val BULB_WIDTH_DP = 44
+        /** 避免超過 RemoteViews 點陣圖大小限制 */
+        private const val MAX_BITMAP_SIDE = 1400
+
+        fun updateAll(context: Context) {
+            val manager = AppWidgetManager.getInstance(context)
+            val ids = manager.getAppWidgetIds(ComponentName(context, BarcodeWidgetProvider::class.java))
+            ids.forEach { updateWidget(context, manager, it) }
+        }
+
+        fun updateWidget(context: Context, manager: AppWidgetManager, id: Int) {
+            val store = SettingsStore(context)
+            val code = store.code
+            val density = context.resources.displayMetrics.density
+            val opts = manager.getAppWidgetOptions(id)
+            // 直向時寬度取 MIN_WIDTH、高度取 MAX_HEIGHT
+            val wDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 } ?: 250
+            val hDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: 110
+            var wPx = ((wDp - BULB_WIDTH_DP) * density).roundToInt().coerceAtLeast(1)
+            var hPx = (hDp * density).roundToInt().coerceAtLeast(1)
+            val big = maxOf(wPx, hPx)
+            if (big > MAX_BITMAP_SIDE) {
+                wPx = wPx * MAX_BITMAP_SIDE / big; hPx = hPx * MAX_BITMAP_SIDE / big
+            }
+            val bitmap = BarcodeRenderer.render(
+                code, store.settings, wPx, hPx,
+                placeholder = context.getString(R.string.widget_not_set),
+            )
+
+            val views = RemoteViews(context.packageName, R.layout.widget_barcode)
+            views.setImageViewBitmap(R.id.widget_barcode, bitmap)
+            views.setImageViewResource(
+                R.id.widget_bulb,
+                if (store.boostOn) R.drawable.ic_bulb_on else R.drawable.ic_bulb_off,
+            )
+
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            val barcodeIntent = if (CarrierCode.isValid(code)) {
+                Intent(context, FullscreenBarcodeActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            } else {
+                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            views.setOnClickPendingIntent(
+                R.id.widget_barcode, PendingIntent.getActivity(context, 1, barcodeIntent, flags),
+            )
+
+            // 有權限 → 廣播切換亮度；沒權限 → 直接打開「修改系統設定」頁面（從小工具啟動 Activity 不受背景啟動限制）
+            val bulbPending = if (BrightnessController.canWrite(context)) {
+                PendingIntent.getBroadcast(
+                    context, 2,
+                    Intent(context, BarcodeWidgetProvider::class.java).setAction(ACTION_TOGGLE_BRIGHTNESS),
+                    flags,
+                )
+            } else {
+                PendingIntent.getActivity(
+                    context, 3, BrightnessController.manageWriteSettingsIntent(context), flags,
+                )
+            }
+            views.setOnClickPendingIntent(R.id.widget_bulb, bulbPending)
+
+            manager.updateAppWidget(id, views)
+        }
+    }
+}

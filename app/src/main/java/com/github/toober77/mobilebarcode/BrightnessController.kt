@@ -1,0 +1,57 @@
+package com.github.toober77.mobilebarcode
+
+import android.content.Context
+import android.content.Intent
+import android.content.res.Resources
+import android.net.Uri
+import android.provider.Settings
+
+/** 透過系統設定調整整體螢幕亮度（需「修改系統設定」權限）。 */
+object BrightnessController {
+
+    fun canWrite(context: Context): Boolean = Settings.System.canWrite(context)
+
+    fun manageWriteSettingsIntent(context: Context): Intent =
+        Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${context.packageName}"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    /** 系統亮度設定的最大值；多數裝置是 255，部分廠商（如小米）較大。 */
+    private fun maxBrightness(): Int {
+        val res = Resources.getSystem()
+        val id = res.getIdentifier("config_screenBrightnessSettingMaximum", "integer", "android")
+        val v = if (id != 0) runCatching { res.getInteger(id) }.getOrDefault(255) else 255
+        return if (v > 0) v else 255
+    }
+
+    /**
+     * 切換亮度：未開啟時記下目前亮度與自動亮度模式並調到最亮；已開啟時恢復原本設定。
+     * @return 切換後是否為「最亮」狀態；沒有權限時回傳 null。
+     */
+    fun toggle(context: Context): Boolean? {
+        if (!canWrite(context)) return null
+        val store = SettingsStore(context)
+        val cr = context.contentResolver
+        return if (!store.boostOn) {
+            val prev = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, 128)
+            val mode = Settings.System.getInt(
+                cr, Settings.System.SCREEN_BRIGHTNESS_MODE,
+                Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
+            )
+            store.savePreviousBrightness(prev, mode)
+            Settings.System.putInt(
+                cr, Settings.System.SCREEN_BRIGHTNESS_MODE,
+                Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
+            )
+            Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, maxBrightness())
+            store.boostOn = true
+            true
+        } else {
+            val prev = store.previousBrightness
+            val mode = store.previousMode
+            if (prev >= 0) Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, prev)
+            if (mode >= 0) Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, mode)
+            store.boostOn = false
+            false
+        }
+    }
+}

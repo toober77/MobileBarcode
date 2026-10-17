@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">手機條碼</string>
+    <string name="widget_description">在桌面顯示手機條碼，可一鍵調亮螢幕</string>
+    <string name="widget_bulb">螢幕亮度最亮／恢復</string>
+    <string name="widget_barcode">手機條碼，點擊全螢幕顯示</string>
+    <string name="widget_not_set">點此設定手機條碼</string>
+    <string name="toast_need_permission">請開啟「修改系統設定」權限，才能用燈泡調整亮度</string>
+    <string name="toast_brightness_on">螢幕亮度已調到最亮</string>
+    <string name="toast_brightness_off">已恢復原本亮度</string>
+</resources>
