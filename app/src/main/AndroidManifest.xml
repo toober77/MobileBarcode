@@ -7,6 +7,11 @@
         android:name="android.permission.WRITE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
 
+    <!-- 最亮模式倒數自動恢復用的短時前景服務 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- 只用於顯示倒數通知；App 不會主動詢問，沒開也不影響自動恢復 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -34,6 +39,12 @@
             android:taskAffinity="com.github.toober77.mobilebarcode.fullscreen"
             android:theme="@style/Theme.MobileBarcode.Fullscreen"
             tools:ignore="DiscouragedApi,LockedOrientationActivity" />
+
+        <service
+            android:name=".BrightnessRestoreService"
+            android:exported="false"
+            android:foregroundServiceType="shortService"
+            tools:targetApi="34" />
 
         <receiver
             android:name=".BarcodeWidgetProvider"

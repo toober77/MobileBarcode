@@ -226,7 +226,7 @@ private fun SettingsScreen() {
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    "小工具上的燈泡按鈕會把整支手機的螢幕亮度調到最亮，再按一次恢復原本亮度。" +
+                    "小工具上的燈泡按鈕會把整支手機的螢幕亮度調到最亮，10 秒後或關閉螢幕時自動恢復，也可再按一次立即恢復。" +
                         "Android 規定這需要你手動允許「修改系統設定」：按下方按鈕 → 找到「手機條碼」→ 開啟「允許修改系統設定」，再返回本 App。" +
                         "（全螢幕顯示條碼時不需要這個權限，也會自動最亮。）",
                     style = MaterialTheme.typography.bodySmall,

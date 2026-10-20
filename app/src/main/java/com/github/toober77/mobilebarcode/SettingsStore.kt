@@ -63,6 +63,11 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean(KEY_BOOST, false)
         set(v) = prefs.edit().putBoolean(KEY_BOOST, v).apply()
 
+    /** 自動恢復的預定時間（System.currentTimeMillis），0 = 沒有倒數 */
+    var boostEndsAt: Long
+        get() = prefs.getLong(KEY_BOOST_ENDS_AT, 0L)
+        set(v) = prefs.edit().putLong(KEY_BOOST_ENDS_AT, v).apply()
+
     fun savePreviousBrightness(brightness: Int, mode: Int) {
         prefs.edit().putInt(KEY_PREV_BRIGHTNESS, brightness).putInt(KEY_PREV_MODE, mode).apply()
     }
@@ -80,6 +85,7 @@ class SettingsStore(context: Context) {
         const val KEY_TEXT = "show_text"
         const val KEY_TEXT_SIZE = "text_size"
         const val KEY_BOOST = "boost_on"
+        const val KEY_BOOST_ENDS_AT = "boost_ends_at"
         const val KEY_PREV_BRIGHTNESS = "prev_brightness"
         const val KEY_PREV_MODE = "prev_brightness_mode"
     }

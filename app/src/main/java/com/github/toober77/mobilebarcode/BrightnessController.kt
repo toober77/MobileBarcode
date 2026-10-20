@@ -29,9 +29,15 @@ object BrightnessController {
      */
     fun toggle(context: Context): Boolean? {
         if (!canWrite(context)) return null
+        return if (!SettingsStore(context).boostOn) { boost(context); true } else { restore(context); false }
+    }
+
+    /** 記下目前亮度與模式後調到最亮。 */
+    fun boost(context: Context) {
+        if (!canWrite(context)) return
         val store = SettingsStore(context)
         val cr = context.contentResolver
-        return if (!store.boostOn) {
+        if (!store.boostOn) {
             val prev = Settings.System.getInt(cr, Settings.System.SCREEN_BRIGHTNESS, 128)
             val mode = Settings.System.getInt(
                 cr, Settings.System.SCREEN_BRIGHTNESS_MODE,
@@ -44,14 +50,21 @@ object BrightnessController {
             )
             Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, maxBrightness())
             store.boostOn = true
-            true
-        } else {
+        }
+    }
+
+    /** 恢復最亮前的亮度與自動亮度模式；不在最亮模式時不做事。 */
+    fun restore(context: Context) {
+        val store = SettingsStore(context)
+        if (!store.boostOn) return
+        if (!canWrite(context)) { store.boostOn = false; return }
+        val cr = context.contentResolver
+        run {
             val prev = store.previousBrightness
             val mode = store.previousMode
             if (prev >= 0) Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, prev)
             if (mode >= 0) Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, mode)
             store.boostOn = false
-            false
         }
     }
 }

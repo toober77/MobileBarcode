@@ -16,13 +16,33 @@
         android:padding="4dp"
         android:scaleType="fitCenter" />
 
-    <ImageView
-        android:id="@+id/widget_bulb"
+    <FrameLayout
+        android:id="@+id/widget_bulb_area"
         android:layout_width="44dp"
         android:layout_height="match_parent"
         android:background="@drawable/widget_bulb_background"
-        android:contentDescription="@string/widget_bulb"
-        android:padding="8dp"
-        android:scaleType="fitCenter"
-        android:src="@drawable/ic_bulb_off" />
+        android:contentDescription="@string/widget_bulb">
+
+        <ImageView
+            android:id="@+id/widget_bulb"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:padding="8dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_bulb_off" />
+
+        <!-- 自動恢復倒數秒數 -->
+        <TextView
+            android:id="@+id/widget_countdown"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:layout_marginBottom="2dp"
+            android:gravity="center"
+            android:textColor="#FF5D4037"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+    </FrameLayout>
 </LinearLayout>
