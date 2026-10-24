@@ -238,14 +238,24 @@ private fun SettingsScreen() {
         }
 
         // ---- 小工具 ----
-        OutlinedButton(onClick = {
-            val mgr = AppWidgetManager.getInstance(context)
-            if (mgr.isRequestPinAppWidgetSupported) {
-                mgr.requestPinAppWidget(ComponentName(context, BarcodeWidgetProvider::class.java), null, null)
-            } else {
-                Toast.makeText(context, "請長按桌面空白處 →「小工具」→ 找到「手機條碼」加入", Toast.LENGTH_LONG).show()
-            }
-        }) { Text("新增小工具到桌面") }
+        Text("新增小工具到桌面", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        listOf(
+            WidgetKind.BarcodeWithBulb to "條碼＋燈泡（4×2）",
+            WidgetKind.BarcodeOnly to "僅條碼（4×2，可縮放）",
+            WidgetKind.BulbOnly to "亮度燈泡（1×1）",
+        ).forEach { (kind, label) ->
+            OutlinedButton(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    val mgr = AppWidgetManager.getInstance(context)
+                    if (mgr.isRequestPinAppWidgetSupported) {
+                        mgr.requestPinAppWidget(ComponentName(context, kind.providerClass), null, null)
+                    } else {
+                        Toast.makeText(context, "請長按桌面空白處 →「小工具」→ 找到「手機條碼」加入", Toast.LENGTH_LONG).show()
+                    }
+                },
+            ) { Text(label) }
+        }
         Spacer(Modifier.height(24.dp))
     }
 }

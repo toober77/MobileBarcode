@@ -13,19 +13,22 @@ import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
 import android.widget.Toast
-import kotlin.math.roundToInt
 
-class BarcodeWidgetProvider : AppWidgetProvider() {
-
+/** 三種小工具的共同基底：建立／縮放時重繪。 */
+abstract class BaseWidgetProvider(private val kind: WidgetKind) : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        ids.forEach { updateWidget(context, manager, it) }
+        ids.forEach { WidgetUpdater.update(context, manager, kind, it) }
     }
 
     override fun onAppWidgetOptionsChanged(
         context: Context, manager: AppWidgetManager, id: Int, newOptions: Bundle,
     ) {
-        updateWidget(context, manager, id)
+        WidgetUpdater.update(context, manager, kind, id)
     }
+}
+
+/** 條碼＋燈泡小工具（原本的小工具；類別名稱不可更改，否則已放到桌面的小工具會消失）。 */
+class BarcodeWidgetProvider : BaseWidgetProvider(WidgetKind.BarcodeWithBulb) {
 
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
@@ -63,6 +66,7 @@ class BarcodeWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        /** 所有燈泡（含 1x1）都把點擊送到這個 receiver，狀態只在一處處理。 */
         const val ACTION_TOGGLE_BRIGHTNESS = "com.github.toober77.mobilebarcode.TOGGLE_BRIGHTNESS"
         const val ACTION_AUTO_RESTORE = "com.github.toober77.mobilebarcode.AUTO_RESTORE"
 
@@ -88,71 +92,83 @@ class BarcodeWidgetProvider : AppWidgetProvider() {
             context.getSystemService(AlarmManager::class.java)?.cancel(fallbackPendingIntent(context))
         }
 
-        /** 只更新燈泡下方的倒數秒數，不重繪條碼。 */
-        fun updateCountdown(context: Context, seconds: Int) {
-            val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(ComponentName(context, BarcodeWidgetProvider::class.java))
-            if (ids.isEmpty()) return
-            val views = RemoteViews(context.packageName, R.layout.widget_barcode)
+        /** 重繪所有種類的小工具（設定變更、亮度狀態變更時呼叫）。 */
+        fun updateAll(context: Context) = WidgetUpdater.updateAll(context)
+
+        /** 只更新所有燈泡的倒數秒數，不重繪條碼。 */
+        fun updateCountdown(context: Context, seconds: Int) = WidgetUpdater.updateCountdown(context, seconds)
+    }
+}
+
+/** 只有條碼、沒有燈泡的小工具。 */
+class BarcodeOnlyWidgetProvider : BaseWidgetProvider(WidgetKind.BarcodeOnly)
+
+/** 只有燈泡的 1x1 小工具。 */
+class BulbWidgetProvider : BaseWidgetProvider(WidgetKind.BulbOnly)
+
+enum class WidgetKind(val layout: Int, val hasBarcode: Boolean, val hasBulb: Boolean) {
+    BarcodeWithBulb(R.layout.widget_barcode, true, true),
+    BarcodeOnly(R.layout.widget_barcode_only, true, false),
+    BulbOnly(R.layout.widget_bulb, false, true);
+
+    val providerClass: Class<out AppWidgetProvider>
+        get() = when (this) {
+            BarcodeWithBulb -> BarcodeWidgetProvider::class.java
+            BarcodeOnly -> BarcodeOnlyWidgetProvider::class.java
+            BulbOnly -> BulbWidgetProvider::class.java
+        }
+}
+
+object WidgetUpdater {
+
+    private fun ids(context: Context, manager: AppWidgetManager, kind: WidgetKind): IntArray =
+        manager.getAppWidgetIds(ComponentName(context, kind.providerClass))
+
+    fun updateAll(context: Context) {
+        val manager = AppWidgetManager.getInstance(context)
+        for (kind in WidgetKind.entries) ids(context, manager, kind).forEach { update(context, manager, kind, it) }
+    }
+
+    fun updateCountdown(context: Context, seconds: Int) {
+        val manager = AppWidgetManager.getInstance(context)
+        for (kind in WidgetKind.entries.filter { it.hasBulb }) {
+            val ids = ids(context, manager, kind)
+            if (ids.isEmpty()) continue
+            val views = RemoteViews(context.packageName, kind.layout)
             applyCountdown(views, seconds)
             views.setImageViewResource(R.id.widget_bulb, R.drawable.ic_bulb_on)
             manager.partiallyUpdateAppWidget(ids, views)
         }
+    }
 
-        private fun applyCountdown(views: RemoteViews, seconds: Int) {
-            if (seconds > 0) {
-                views.setTextViewText(R.id.widget_countdown, "${seconds}s")
-                views.setViewVisibility(R.id.widget_countdown, View.VISIBLE)
-            } else {
-                views.setViewVisibility(R.id.widget_countdown, View.GONE)
-            }
+    private fun applyCountdown(views: RemoteViews, seconds: Int) {
+        if (seconds > 0) {
+            views.setTextViewText(R.id.widget_countdown, "${seconds}s")
+            views.setViewVisibility(R.id.widget_countdown, View.VISIBLE)
+        } else {
+            views.setViewVisibility(R.id.widget_countdown, View.GONE)
         }
-        private const val BULB_WIDTH_DP = 44
-        /** 外圈半透明邊框（widget_background 的 inset），四邊各 8dp */
-        private const val FRAME_DP = 8
-        /**
-         * 條碼圖與白色卡片邊緣的距離（widget_barcode 的 padding），四邊各 4dp。
-         * 白色卡片圓角半徑 12dp：矩形角落內縮 4dp 後距圓心 8√2 ≈ 11.3dp < 12dp，
-         * 因此條碼區域永遠落在圓角內，不會被裁切。
-         */
-        private const val CONTENT_INSET_DP = 4
-        /** 避免超過 RemoteViews 點陣圖大小限制 */
-        private const val MAX_BITMAP_SIDE = 1400
+    }
 
-        fun updateAll(context: Context) {
-            val manager = AppWidgetManager.getInstance(context)
-            val ids = manager.getAppWidgetIds(ComponentName(context, BarcodeWidgetProvider::class.java))
-            ids.forEach { updateWidget(context, manager, it) }
-        }
+    fun update(context: Context, manager: AppWidgetManager, kind: WidgetKind, id: Int) {
+        val store = SettingsStore(context)
+        val views = RemoteViews(context.packageName, kind.layout)
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
-        fun updateWidget(context: Context, manager: AppWidgetManager, id: Int) {
-            val store = SettingsStore(context)
+        if (kind.hasBarcode) {
             val code = store.code
             val density = context.resources.displayMetrics.density
             val opts = manager.getAppWidgetOptions(id)
             // 直向時寬度取 MIN_WIDTH、高度取 MAX_HEIGHT
             val wDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH).takeIf { it > 0 } ?: 250
             val hDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT).takeIf { it > 0 } ?: 110
-            var wPx = ((wDp - BULB_WIDTH_DP - 2 * FRAME_DP - 2 * CONTENT_INSET_DP) * density).roundToInt().coerceAtLeast(1)
-            var hPx = ((hDp - 2 * FRAME_DP - 2 * CONTENT_INSET_DP) * density).roundToInt().coerceAtLeast(1)
-            val big = maxOf(wPx, hPx)
-            if (big > MAX_BITMAP_SIDE) {
-                wPx = wPx * MAX_BITMAP_SIDE / big; hPx = hPx * MAX_BITMAP_SIDE / big
-            }
+            val (wPx, hPx) = WidgetSizing.barcodeBitmapSize(wDp, hDp, density, kind.hasBulb)
             val bitmap = BarcodeRenderer.render(
                 code, store.settings(SettingsTarget.Widget), wPx, hPx,
                 placeholder = context.getString(R.string.widget_not_set),
                 background = Color.TRANSPARENT,
             )
-
-            val views = RemoteViews(context.packageName, R.layout.widget_barcode)
             views.setImageViewBitmap(R.id.widget_barcode, bitmap)
-            views.setImageViewResource(
-                R.id.widget_bulb,
-                if (store.boostOn) R.drawable.ic_bulb_on else R.drawable.ic_bulb_off,
-            )
-
-            val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             val barcodeIntent = if (CarrierCode.isValid(code)) {
                 Intent(context, FullscreenBarcodeActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -162,12 +178,19 @@ class BarcodeWidgetProvider : AppWidgetProvider() {
             views.setOnClickPendingIntent(
                 R.id.widget_barcode, PendingIntent.getActivity(context, 1, barcodeIntent, flags),
             )
+        }
 
+        if (kind.hasBulb) {
+            views.setImageViewResource(
+                R.id.widget_bulb,
+                if (store.boostOn) R.drawable.ic_bulb_on else R.drawable.ic_bulb_off,
+            )
             // 有權限 → 廣播切換亮度；沒權限 → 直接打開「修改系統設定」頁面（從小工具啟動 Activity 不受背景啟動限制）
             val bulbPending = if (BrightnessController.canWrite(context)) {
                 PendingIntent.getBroadcast(
                     context, 2,
-                    Intent(context, BarcodeWidgetProvider::class.java).setAction(ACTION_TOGGLE_BRIGHTNESS),
+                    Intent(context, BarcodeWidgetProvider::class.java)
+                        .setAction(BarcodeWidgetProvider.ACTION_TOGGLE_BRIGHTNESS),
                     flags,
                 )
             } else {
@@ -176,13 +199,12 @@ class BarcodeWidgetProvider : AppWidgetProvider() {
                 )
             }
             views.setOnClickPendingIntent(R.id.widget_bulb_area, bulbPending)
-            val remainingMs = store.boostEndsAt - System.currentTimeMillis()
             applyCountdown(
                 views,
-                if (store.boostOn && remainingMs > 0) ((remainingMs + 999) / 1000).toInt() else 0,
+                WidgetSizing.remainingSeconds(store.boostOn, store.boostEndsAt, System.currentTimeMillis()),
             )
-
-            manager.updateAppWidget(id, views)
         }
+
+        manager.updateAppWidget(id, views)
     }
 }

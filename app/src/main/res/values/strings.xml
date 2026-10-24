@@ -1,6 +1,11 @@
 <resources>
     <string name="app_name">手機條碼</string>
     <string name="widget_description">在桌面顯示手機條碼，可一鍵調亮螢幕</string>
+    <string name="widget_name_barcode_bulb">手機條碼＋燈泡</string>
+    <string name="widget_name_barcode_only">手機條碼（僅條碼）</string>
+    <string name="widget_name_bulb">亮度燈泡</string>
+    <string name="widget_barcode_only_description">在桌面顯示手機條碼，點條碼全螢幕顯示</string>
+    <string name="widget_bulb_description">1×1 燈泡按鈕：一鍵把螢幕調到最亮，10 秒或關螢幕自動恢復</string>
     <string name="widget_bulb">螢幕亮度最亮／恢復</string>
     <string name="widget_barcode">手機條碼，點擊全螢幕顯示</string>
     <string name="widget_not_set">點此設定手機條碼</string>

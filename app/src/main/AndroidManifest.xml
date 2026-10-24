@@ -48,13 +48,37 @@
 
         <receiver
             android:name=".BarcodeWidgetProvider"
-            android:exported="false">
+            android:exported="false"
+            android:label="@string/widget_name_barcode_bulb">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/barcode_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".BarcodeOnlyWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_name_barcode_only">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/barcode_only_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".BulbWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_name_bulb">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/bulb_widget_info" />
         </receiver>
     </application>
 </manifest>
