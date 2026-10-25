@@ -106,10 +106,17 @@ class BarcodeOnlyWidgetProvider : BaseWidgetProvider(WidgetKind.BarcodeOnly)
 /** 只有燈泡的 1x1 小工具。 */
 class BulbWidgetProvider : BaseWidgetProvider(WidgetKind.BulbOnly)
 
-enum class WidgetKind(val layout: Int, val hasBarcode: Boolean, val hasBulb: Boolean) {
+enum class WidgetKind(
+    val layout: Int,
+    val hasBarcode: Boolean,
+    val hasBulb: Boolean,
+    val bulbOnIcon: Int = R.drawable.ic_bulb_on,
+    val bulbOffIcon: Int = R.drawable.ic_bulb_off,
+) {
     BarcodeWithBulb(R.layout.widget_barcode, true, true),
     BarcodeOnly(R.layout.widget_barcode_only, true, false),
-    BulbOnly(R.layout.widget_bulb, false, true);
+    /** 1×1 燈泡：比照 ScreenLock 小工具的白色單色圖示（關＝70% 白外框燈泡、開＝實心白燈泡） */
+    BulbOnly(R.layout.widget_bulb, false, true, R.drawable.ic_bulb_on_light, R.drawable.ic_bulb_off_light);
 
     val providerClass: Class<out AppWidgetProvider>
         get() = when (this) {
@@ -136,7 +143,7 @@ object WidgetUpdater {
             if (ids.isEmpty()) continue
             val views = RemoteViews(context.packageName, kind.layout)
             applyCountdown(views, seconds)
-            views.setImageViewResource(R.id.widget_bulb, R.drawable.ic_bulb_on)
+            views.setImageViewResource(R.id.widget_bulb, kind.bulbOnIcon)
             manager.partiallyUpdateAppWidget(ids, views)
         }
     }
@@ -183,7 +190,7 @@ object WidgetUpdater {
         if (kind.hasBulb) {
             views.setImageViewResource(
                 R.id.widget_bulb,
-                if (store.boostOn) R.drawable.ic_bulb_on else R.drawable.ic_bulb_off,
+                if (store.boostOn) kind.bulbOnIcon else kind.bulbOffIcon,
             )
             // 有權限 → 廣播切換亮度；沒權限 → 直接打開「修改系統設定」頁面（從小工具啟動 Activity 不受背景啟動限制）
             val bulbPending = if (BrightnessController.canWrite(context)) {

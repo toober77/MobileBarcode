@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 1×1 燈泡小工具：與 ScreenLock 小工具相同的外框樣式 -->
+    <dimen name="bulb_widget_stroke_inset">4dp</dimen>
+    <dimen name="bulb_widget_corner_radius">16dp</dimen>
+</resources>
