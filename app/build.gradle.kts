@@ -14,8 +14,8 @@ android {
         applicationId = "com.github.toober77.mobilebarcode"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.6.0"
+        versionCode = 8
+        versionName = "1.6.1"
     }
 
     // 發行管道：github（含 GitHub Releases 檢查更新）與 play（Google Play，不含自我更新）
