@@ -18,6 +18,13 @@ android {
         versionName = "1.6.0"
     }
 
+    // 發行管道：github（含 GitHub Releases 檢查更新）與 play（Google Play，不含自我更新）
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("github") { dimension = "distribution" }
+        create("play") { dimension = "distribution" }
+    }
+
     // 正式版簽章：從 repo 外的 properties 檔（或環境變數）讀取；找不到時不設定，專案仍可建置。
     val releaseSigningFile = file(
         System.getenv("MOBILEBARCODE_SIGNING_PROPERTIES")
@@ -77,7 +84,7 @@ dependencies {
     implementation(libs.zxing.core)
 
     testImplementation(libs.junit)
-    // 單元測試使用真正的 org.json（Android 內建版本在 JVM 測試中只是空殼）
-    testImplementation(libs.org.json)
+    // 單元測試使用真正的 org.json（Android 內建版本在 JVM 測試中只是空殼）；只有 github 版的更新測試需要
+    "testGithubImplementation"(libs.org.json)
     debugImplementation(libs.compose.ui.tooling)
 }

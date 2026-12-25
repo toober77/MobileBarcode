@@ -15,7 +15,7 @@
    - **小工具與全螢幕各自有獨立設定**：條碼寬度、條碼高度（兩者互相獨立）、水平／垂直位置、是否顯示號碼、號碼文字大小；也可直接在預覽上拖曳移動、兩指縮放（寬高等比例）
    - 設定自動儲存並立即更新小工具；從舊版升級時設定會自動換算，條碼位置與大小維持原樣
    - 一鍵把小工具加到桌面
-5. **不打擾的檢查更新**（v1.6.0）：
+5. **不打擾的檢查更新**（v1.6.0，僅 GitHub 發行版）：
    - 開啟 App 主畫面時，背景靜默查詢 GitHub Releases 最新版本，每天最多一次；查詢失敗會安靜略過，不會顯示任何錯誤
    - **不會自動跳出更新提示**，也不會在桌面小工具或全螢幕條碼畫面檢查更新，結帳顯示條碼不受影響
    - 有新版本時，只在主畫面右上角的更新圖示加上小紅點；點一下會捲動到最下方的「應用程式更新」區塊
@@ -39,6 +39,17 @@
 
 最新版 APK：[GitHub Releases](https://github.com/toober77/MobileBarcode/releases/latest)。直接覆蓋安裝即可，設定會保留。
 
+## 發行版本（productFlavors）
+
+專案以 Gradle `productFlavors`（維度 `distribution`）分成兩個發行變體，套件名都是 `com.github.toober77.mobilebarcode`：
+
+| 變體 | 用途 | 檢查更新 | 權限 |
+| --- | --- | --- | --- |
+| `github` | 發佈到 GitHub Releases 的 APK | 有：GitHub Releases 靜默／手動檢查、下載並安裝更新 | 另含 `INTERNET`、`REQUEST_INSTALL_PACKAGES` 與更新用的 `FileProvider`（位於 `app/src/github/`） |
+| `play` | 日後上架 Google Play 的 AAB | 無：以空實作取代，沒有更新圖示、小紅點與「應用程式更新」區塊 | 不含 `INTERNET`、`REQUEST_INSTALL_PACKAGES` 與 `FileProvider` |
+
+主畫面透過 `UpdateFeature`（`app/src/github/` 與 `app/src/play/` 各一份）使用更新功能，共用程式碼不直接參照更新相關類別。
+
 ## 權限說明
 
 ### 修改系統設定
@@ -51,7 +62,9 @@
 
 全螢幕條碼畫面只調整自己視窗的亮度，**不需要**這個權限。
 
-### 網路與安裝更新
+### 網路與安裝更新（僅 GitHub 發行版）
+
+以下兩個權限只存在於 `github` 變體；`play` 變體不含這兩個權限。
 
 - **網際網路**（`INTERNET`）：只用於查詢 GitHub Releases 是否有新版本，以及下載更新的 APK
 - **安裝未知的應用程式**（`REQUEST_INSTALL_PACKAGES`）：使用者主動按下「下載並安裝」時，用來開啟系統安裝畫面；第一次使用時需手動允許「允許來自此來源的應用程式」
@@ -61,9 +74,14 @@
 需求：JDK 17 以上、Android SDK（platform 35、build-tools 35）。
 
 ```bash
-./gradlew testDebugUnitTest   # 單元測試
-./gradlew assembleDebug       # 產生 app/build/outputs/apk/debug/app-debug.apk
+./gradlew testGithubDebugUnitTest testPlayDebugUnitTest   # 兩個變體的單元測試
+./gradlew lintGithubDebug lintPlayDebug                   # 兩個變體的 lint
+./gradlew assembleGithubRelease   # GitHub Release APK：app/build/outputs/apk/github/release/app-github-release.apk
+./gradlew bundlePlayRelease       # Google Play AAB：app/build/outputs/bundle/playRelease/app-play-release.aab
+./gradlew assembleGithubDebug     # 開發用 debug APK：app/build/outputs/apk/github/debug/
 ```
+
+之後發佈 GitHub Release 一律使用 `./gradlew assembleGithubRelease`；Google Play 使用 `./gradlew bundlePlayRelease`。
 
 - minSdk 26（Android 8.0）、targetSdk 35
 - Kotlin + Jetpack Compose（App 畫面）、RemoteViews（小工具）
@@ -86,10 +104,20 @@
 | `WidgetSizing.kt` | 小工具條碼尺寸與倒數秒數計算（純 Kotlin） |
 | `FullscreenBarcodeActivity.kt` | 滿版橫向條碼畫面 |
 | `MainActivity.kt` | 設定畫面 |
-| `UpdateLogic.kt` | 版本比較、24 小時節流、GitHub Release JSON 解析（純 Kotlin） |
-| `UpdateNetwork.kt` | 查詢最新 Release 與下載 APK（處理 https 轉址） |
-| `UpdateStore.kt` | 記住上次檢查時間與最後已知的版本資訊 |
-| `UpdateUi.kt` | 主畫面右上角更新圖示（小紅點）與「應用程式更新」區塊、下載安裝流程 |
+
+### 發行變體專屬（`app/src/github/`、`app/src/play/`）
+
+| 檔案 | 說明 |
+| --- | --- |
+| `github/.../UpdateFeature.kt` | github 版的更新功能入口，供 `MainActivity` 呼叫 |
+| `github/.../UpdateLogic.kt` | 版本比較、24 小時節流、GitHub Release JSON 解析（純 Kotlin） |
+| `github/.../UpdateNetwork.kt` | 查詢最新 Release 與下載 APK（處理 https 轉址） |
+| `github/.../UpdateStore.kt` | 記住上次檢查時間與最後已知的版本資訊 |
+| `github/.../UpdateUi.kt` | 主畫面右上角更新圖示（小紅點）與「應用程式更新」區塊、下載安裝流程 |
+| `github/AndroidManifest.xml` | `INTERNET`、`REQUEST_INSTALL_PACKAGES` 與更新用的 `FileProvider` |
+| `github/res/xml/file_paths.xml` | `FileProvider` 提供下載好的 APK 的路徑 |
+| `play/.../UpdateFeature.kt` | play 版的空實作（不顯示任何更新 UI） |
+| `testGithub/.../UpdateLogicTest.kt` | 更新邏輯的單元測試（只在 github 變體執行） |
 
 ## 版本紀錄
 

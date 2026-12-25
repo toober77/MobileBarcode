@@ -131,13 +131,13 @@ private fun SettingsScreen() {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // 應用程式更新（只在主畫面靜默檢查；小工具與全螢幕條碼畫面不會檢查）
-        val updateState = rememberUpdateUiState()
+        // 應用程式更新：由發行變體提供（github 版才有；play 版為空實作）
+        val updateState = UpdateFeature.rememberState()
         val scope = rememberCoroutineScope()
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("手機條碼", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            UpdateHeaderButton(updateState) {
+            UpdateFeature.HeaderButton(updateState) {
                 scope.launch { scrollState.animateScrollTo(scrollState.maxValue) }
             }
         }
@@ -268,8 +268,8 @@ private fun SettingsScreen() {
                 },
             ) { Text(label) }
         }
-        // ---- 應用程式更新 ----
-        UpdateCard(updateState)
+        // ---- 應用程式更新（github 版） ----
+        UpdateFeature.Section(updateState)
         Spacer(Modifier.height(24.dp))
     }
 }
