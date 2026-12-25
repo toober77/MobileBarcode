@@ -47,6 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,6 +65,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -119,16 +121,26 @@ private fun SettingsScreen() {
         BarcodeWidgetProvider.updateAll(context)
     }
 
+    val scrollState = rememberScrollState()
     Column(
         Modifier
             .fillMaxSize()
             .safeDrawingPadding()
             .imePadding()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scrollState)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("手機條碼", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        // 應用程式更新（只在主畫面靜默檢查；小工具與全螢幕條碼畫面不會檢查）
+        val updateState = rememberUpdateUiState()
+        val scope = rememberCoroutineScope()
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("手機條碼", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            UpdateHeaderButton(updateState) {
+                scope.launch { scrollState.animateScrollTo(scrollState.maxValue) }
+            }
+        }
 
         // ---- 條碼輸入 ----
         OutlinedTextField(
@@ -256,6 +268,8 @@ private fun SettingsScreen() {
                 },
             ) { Text(label) }
         }
+        // ---- 應用程式更新 ----
+        UpdateCard(updateState)
         Spacer(Modifier.height(24.dp))
     }
 }

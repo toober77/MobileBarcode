@@ -14,8 +14,8 @@ android {
         applicationId = "com.github.toober77.mobilebarcode"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.5.0"
+        versionCode = 7
+        versionName = "1.6.0"
     }
 
     // 正式版簽章：從 repo 外的 properties 檔（或環境變數）讀取；找不到時不設定，專案仍可建置。
@@ -61,6 +61,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -76,5 +77,7 @@ dependencies {
     implementation(libs.zxing.core)
 
     testImplementation(libs.junit)
+    // 單元測試使用真正的 org.json（Android 內建版本在 JVM 測試中只是空殼）
+    testImplementation(libs.org.json)
     debugImplementation(libs.compose.ui.tooling)
 }

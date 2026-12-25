@@ -2,6 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- 檢查 GitHub Releases 更新與下載 APK -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 使用者主動按下「下載並安裝」時，喚起系統安裝畫面（需使用者允許「安裝未知的應用程式」） -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <!-- 小工具燈泡按鈕調整系統亮度需要「修改系統設定」權限（需使用者手動開啟） -->
     <uses-permission
         android:name="android.permission.WRITE_SETTINGS"
@@ -39,6 +44,17 @@
             android:taskAffinity="com.github.toober77.mobilebarcode.fullscreen"
             android:theme="@style/Theme.MobileBarcode.Fullscreen"
             tools:ignore="DiscouragedApi,LockedOrientationActivity" />
+
+        <!-- 安裝更新：把 cache/updates 內下載好的 APK 以 content:// 提供給系統安裝程式 -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
         <service
             android:name=".BrightnessRestoreService"
