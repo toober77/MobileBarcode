@@ -17,7 +17,14 @@ import android.widget.Toast
 /** 三種小工具的共同基底：建立／縮放時重繪。 */
 abstract class BaseWidgetProvider(private val kind: WidgetKind) : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        // 行程被殺掉後，桌面重新整理小工具時補恢復殘留的最亮狀態（倒數進行中不會打斷）
+        BrightnessController.recoverOrphanedBoostIfNeeded(context)
         ids.forEach { WidgetUpdater.update(context, manager, kind, it) }
+    }
+
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        BrightnessController.recoverOrphanedBoostIfNeeded(context)
     }
 
     override fun onAppWidgetOptionsChanged(
@@ -33,7 +40,9 @@ class BarcodeWidgetProvider : BaseWidgetProvider(WidgetKind.BarcodeWithBulb) {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         if (intent.action == ACTION_AUTO_RESTORE) {
-            // 前景服務無法啟動時的備援計時
+            // 前景服務無法啟動時的備援計時。
+            // 若行程曾被殺掉又重啟，Application.onCreate 可能已先補恢復；restore 在非最亮狀態時不做事，不會重複寫回。
+            BoostCountdownTracker.markInactive()
             if (SettingsStore(context).boostOn) BrightnessController.restore(context)
             SettingsStore(context).boostEndsAt = 0L
             updateAll(context)
@@ -47,6 +56,7 @@ class BarcodeWidgetProvider : BaseWidgetProvider(WidgetKind.BarcodeWithBulb) {
                     // 手動第二次點擊：立即恢復並取消倒數
                     BrightnessRestoreService.stop(context)
                     cancelFallbackAlarm(context)
+                    BoostCountdownTracker.markInactive()
                     SettingsStore(context).boostEndsAt = 0L
                 }
                 null -> {}
@@ -77,18 +87,26 @@ class BarcodeWidgetProvider : BaseWidgetProvider(WidgetKind.BarcodeWithBulb) {
         )
 
         private fun startAutoRestore(context: Context) {
+            // 同步標記本行程的倒數已開始，避免服務尚未啟動前的小工具刷新誤判為殘留狀態
+            BoostCountdownTracker.markActive()
             if (BrightnessRestoreService.start(context)) return
             // 備援：前景服務被系統擋下時用 AlarmManager（非精確，可能延遲數秒；不偵測關閉螢幕）
             val endsAt = System.currentTimeMillis() + BoostSession.DEFAULT_SECONDS * 1000L
             SettingsStore(context).boostEndsAt = endsAt
-            context.getSystemService(AlarmManager::class.java)?.set(
+            val alarmManager = context.getSystemService(AlarmManager::class.java)
+            if (alarmManager == null) {
+                // 沒有任何倒數可以負責恢復：取消標記，之後的檢查會補恢復
+                BoostCountdownTracker.markInactive()
+                return
+            }
+            alarmManager.set(
                 AlarmManager.ELAPSED_REALTIME_WAKEUP,
                 SystemClock.elapsedRealtime() + BoostSession.DEFAULT_SECONDS * 1000L,
                 fallbackPendingIntent(context),
             )
         }
 
-        private fun cancelFallbackAlarm(context: Context) {
+        internal fun cancelFallbackAlarm(context: Context) {
             context.getSystemService(AlarmManager::class.java)?.cancel(fallbackPendingIntent(context))
         }
 

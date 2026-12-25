@@ -61,15 +61,33 @@ class SettingsStore(context: Context) {
     // ---- 燈泡（亮度）狀態 ----
     var boostOn: Boolean
         get() = prefs.getBoolean(KEY_BOOST, false)
-        set(v) = prefs.edit().putBoolean(KEY_BOOST, v).apply()
+        // 同步寫入：行程隨時可能被殺掉，狀態必須先落地
+        set(v) { prefs.edit().putBoolean(KEY_BOOST, v).commit() }
 
     /** 自動恢復的預定時間（System.currentTimeMillis），0 = 沒有倒數 */
     var boostEndsAt: Long
         get() = prefs.getLong(KEY_BOOST_ENDS_AT, 0L)
-        set(v) = prefs.edit().putLong(KEY_BOOST_ENDS_AT, v).apply()
+        set(v) { prefs.edit().putLong(KEY_BOOST_ENDS_AT, v).commit() }
 
-    fun savePreviousBrightness(brightness: Int, mode: Int) {
-        prefs.edit().putInt(KEY_PREV_BRIGHTNESS, brightness).putInt(KEY_PREV_MODE, mode).apply()
+    /**
+     * 調到最亮「之前」一次同步寫入：原本亮度、原本自動亮度模式、最亮狀態與到期時間。
+     * 使用 commit()，確保即使緊接著被殺掉，原本的設定也已寫入磁碟。
+     */
+    fun persistBoostStart(brightness: Int, mode: Int, expiresAt: Long) {
+        prefs.edit()
+            .putInt(KEY_PREV_BRIGHTNESS, brightness)
+            .putInt(KEY_PREV_MODE, mode)
+            .putBoolean(KEY_BOOST, true)
+            .putLong(KEY_BOOST_ENDS_AT, expiresAt)
+            .commit()
+    }
+
+    /** 同步清除最亮狀態與到期時間（保留原本亮度值，之後不再讀取）。 */
+    fun clearBoostState() {
+        prefs.edit()
+            .putBoolean(KEY_BOOST, false)
+            .putLong(KEY_BOOST_ENDS_AT, 0L)
+            .commit()
     }
 
     val previousBrightness: Int get() = prefs.getInt(KEY_PREV_BRIGHTNESS, -1)

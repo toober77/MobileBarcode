@@ -60,6 +60,7 @@ class BrightnessRestoreService : Service() {
 
     private fun start() {
         handler.removeCallbacks(ticker)
+        BoostCountdownTracker.markActive()
         val s = BoostSession()
         session = s
         val notification = buildNotification(s.remainingSeconds)
@@ -76,6 +77,7 @@ class BrightnessRestoreService : Service() {
             )
             screenOffRegistered = true
         }
+        // 以服務實際開始倒數的時間為準（只會比調亮時記下的時間稍晚）
         SettingsStore(this).boostEndsAt = System.currentTimeMillis() + s.totalSeconds * 1000L
         BarcodeWidgetProvider.updateCountdown(this, s.remainingSeconds)
         handler.postDelayed(ticker, 1000)
@@ -105,6 +107,7 @@ class BrightnessRestoreService : Service() {
         session = null
         if (s?.shouldRestoreBrightness() == true) BrightnessController.restore(this)
         SettingsStore(this).boostEndsAt = 0L
+        BoostCountdownTracker.markInactive()
         BarcodeWidgetProvider.updateAll(this)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -117,12 +120,17 @@ class BrightnessRestoreService : Service() {
             screenOffRegistered = false
         }
         // 服務被系統提前結束時，仍盡量恢復亮度
+        val hadSession = session != null
         session?.let {
             it.systemTimeout()
+            session = null
             BrightnessController.restore(this)
             SettingsStore(this).boostEndsAt = 0L
-            BarcodeWidgetProvider.updateAll(this)
         }
+        BoostCountdownTracker.markInactive()
+        if (hadSession) BarcodeWidgetProvider.updateAll(this)
+        // 若服務在還沒開始倒數前就被結束，或恢復失敗，殘留的最亮狀態在這裡補恢復
+        BrightnessController.recoverOrphanedBoostIfNeeded(this)
         super.onDestroy()
     }
 

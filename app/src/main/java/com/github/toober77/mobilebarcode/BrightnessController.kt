@@ -43,13 +43,14 @@ object BrightnessController {
                 cr, Settings.System.SCREEN_BRIGHTNESS_MODE,
                 Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
             )
-            store.savePreviousBrightness(prev, mode)
+            // 先同步保存原本設定與到期時間，再改系統亮度
+            val expiresAt = System.currentTimeMillis() + BoostSession.DEFAULT_SECONDS * 1000L
+            store.persistBoostStart(prev, mode, expiresAt)
             Settings.System.putInt(
                 cr, Settings.System.SCREEN_BRIGHTNESS_MODE,
                 Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
             )
             Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, maxBrightness())
-            store.boostOn = true
         }
     }
 
@@ -57,14 +58,41 @@ object BrightnessController {
     fun restore(context: Context) {
         val store = SettingsStore(context)
         if (!store.boostOn) return
-        if (!canWrite(context)) { store.boostOn = false; return }
+        if (!canWrite(context)) { store.clearBoostState(); return }
+        writePreviousBrightness(context, store)
+        store.clearBoostState()
+    }
+
+    private fun writePreviousBrightness(context: Context, store: SettingsStore) {
         val cr = context.contentResolver
-        run {
-            val prev = store.previousBrightness
-            val mode = store.previousMode
-            if (prev >= 0) Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, prev)
-            if (mode >= 0) Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, mode)
-            store.boostOn = false
+        val prev = store.previousBrightness
+        val mode = store.previousMode
+        if (prev >= 0) Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS, prev)
+        if (mode >= 0) Settings.System.putInt(cr, Settings.System.SCREEN_BRIGHTNESS_MODE, mode)
+    }
+
+    /**
+     * 檢查是否有殘留的最亮狀態（例如倒數期間 App 被系統或使用者強制關閉，服務來不及恢復），
+     * 若有則自動恢復原本亮度、取消備援鬧鐘並刷新所有小工具。
+     * 在 App 行程啟動、主畫面回到前景、小工具更新等時機呼叫；倒數仍在本行程正常進行時不會打斷。
+     */
+    fun recoverOrphanedBoostIfNeeded(context: Context) {
+        val app = context.applicationContext
+        runCatching {
+            val store = SettingsStore(app)
+            recoverOrphanedBoost(
+                target = object : BoostRecoveryTarget {
+                    override val isBoosted: Boolean get() = store.boostOn
+                    override val boostExpiresAtMs: Long get() = store.boostEndsAt
+                    override fun canWriteSettings(): Boolean = canWrite(app)
+                    override fun restorePreviousBrightness() = writePreviousBrightness(app, store)
+                    override fun clearBoostState() = store.clearBoostState()
+                    override fun cancelBackupAlarm() = BarcodeWidgetProvider.cancelFallbackAlarm(app)
+                    override fun refreshWidgets() = WidgetUpdater.updateAll(app)
+                },
+                isCountdownActiveInProcess = BoostCountdownTracker.isActiveInProcess,
+                nowMs = System.currentTimeMillis(),
+            )
         }
     }
 }

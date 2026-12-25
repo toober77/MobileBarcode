@@ -68,6 +68,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    override fun onResume() {
+        // 行程仍存活但倒數服務已結束／過期時，回到主畫面就補恢復殘留的最亮狀態
+        BrightnessController.recoverOrphanedBoostIfNeeded(this)
+        super.onResume()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
