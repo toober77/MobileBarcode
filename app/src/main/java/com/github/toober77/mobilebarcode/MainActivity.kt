@@ -1,10 +1,7 @@
 package com.github.toober77.mobilebarcode
 
-import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
-import android.content.Context
-import android.content.ContextWrapper
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -61,6 +58,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -68,7 +66,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.delay
 import com.github.toober77.appupdater.ReleaseNotes
-import com.github.toober77.appupdater.Updater
+import com.github.toober77.appupdater.compose.AboutUpdateSection
+import com.github.toober77.appupdater.compose.UpdateIconButton
 
 class MainActivity : ComponentActivity() {
     override fun onResume() {
@@ -88,13 +87,6 @@ class MainActivity : ComponentActivity() {
         // 更新說明：只有從桌面圖示開啟、且更新後第一次開啟時顯示一次（第一次安裝不顯示）
         ReleaseNotes.showIfLaunchedFromLauncher(this, savedInstanceState, R.string.release_notes)
     }
-}
-
-/** Compose 的 LocalContext 可能是 ContextWrapper，往上找出所屬的 Activity */
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
 }
 
 /** 預覽框比例：小工具約 4×2 格（扣掉燈泡欄），全螢幕為一般手機橫向比例 */
@@ -149,24 +141,9 @@ private fun SettingsScreen() {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // 應用程式更新：共用元件 AppUpdater（github 版查 GitHub Releases，play 版用 Play 應用程式內更新）
-        val activity = context.findActivity()
-        val updater = remember { Updater.get(context) }
-        // 先用上次檢查的快取決定小紅點，再開啟主畫面時背景靜默檢查（每天最多一次，失敗安靜略過）
-        var hasUpdate by remember { mutableStateOf(updater.hasUpdate()) }
-        LaunchedEffect(updater) {
-            updater.checkQuietly { hasUpdate = it }
-        }
-        // 從更新視窗返回時，依最新的快取結果更新小紅點
-        LifecycleResumeEffect(updater) {
-            hasUpdate = updater.hasUpdate()
-            onPauseOrDispose { }
-        }
-        val showUpdateDialog = { activity?.let { updater.showDialog(it) } ?: Unit }
-
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("手機條碼", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            UpdateHeaderButton(hasUpdate) { showUpdateDialog() }
+            UpdateIconButton()
         }
 
         // ---- 條碼輸入 ----
@@ -295,14 +272,8 @@ private fun SettingsScreen() {
                 },
             ) { Text(label) }
         }
-        // ---- 應用程式更新 ----
-        UpdateSection(
-            currentVersion = updater.currentVersion.removePrefix("v"),
-            hasUpdate = hasUpdate,
-            latestVersion = updater.cachedUpdateInfo()?.latestVersion,
-            onCheckUpdate = { showUpdateDialog() },
-            onShowReleaseNotes = { activity?.let { ReleaseNotes.show(it, R.string.release_notes) } },
-        )
+        // ---- 關於與更新：共用元件 AppUpdater ----
+        AboutUpdateSection(releaseNotes = stringResource(R.string.release_notes))
         Spacer(Modifier.height(24.dp))
     }
 }

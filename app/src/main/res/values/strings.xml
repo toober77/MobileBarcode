@@ -12,8 +12,8 @@
     <string name="toast_need_permission">請開啟「修改系統設定」權限，才能用燈泡調整亮度</string>
     <string name="toast_brightness_on">螢幕亮度已調到最亮</string>
     <string name="toast_brightness_off">已恢復原本亮度</string>
-    <string name="release_notes">v1.7.1
-・修正：從舊版升級時不會顯示更新說明的問題。
-・「發現新版本」那行文字現在也能點，點下去會直接打開更新視窗。
-・更新元件升級：Google Play 版的彈性更新不會再在使用中自動重啟 App。</string>
+    <string name="release_notes">v1.7.2-test
+・右上角更新圖示改用共用元件的固定圖示，有新版本時顯示小紅點。
+・頁面最下方改為共用的「關於與更新」區塊，可檢查更新或前往 GitHub 頁面；本版更新內容可在更新視窗中查看。
+・建置改用共用的 Gradle 設定。</string>
 </resources>

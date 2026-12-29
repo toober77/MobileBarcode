@@ -19,10 +19,10 @@
 5. **不打擾的檢查更新**（v1.6.0，僅 GitHub 發行版）：
    - 開啟 App 主畫面時，背景靜默查詢 GitHub Releases 最新版本，每天最多一次；查詢失敗會安靜略過，不會顯示任何錯誤
    - **不會自動跳出更新提示**，也不會在桌面小工具或全螢幕條碼畫面檢查更新，結帳顯示條碼不受影響
-   - 有新版本時，只在主畫面右上角的更新圖示加上小紅點；點一下會開啟更新視窗
-   - 最下方的「應用程式更新」區塊顯示目前版本與是否有新版本，並提供「檢查更新」按鈕（開啟更新視窗）與「查看更新說明」按鈕；有新版本時，點「發現新版本」文字也會開啟更新視窗
-   - 更新視窗（v1.7.0 起由共用元件 [AppUpdater](https://github.com/toober77/AppUpdater) 提供）顯示目前版本、最新版本與更新說明，可手動「檢查更新」，有新版本時可按「下載並安裝」：顯示下載進度（可取消），下載完成後開啟系統安裝畫面；若尚未允許「安裝未知的應用程式」，會先引導前往開啟，返回後自動繼續下載。也可以改從發佈頁下載
-6. **更新說明**（v1.7.0）：更新後第一次從桌面圖示開啟 App 時，會顯示這次改了什麼，只顯示一次（第一次安裝不顯示；從小工具或全螢幕條碼開啟時不顯示）；「應用程式更新」區塊的「查看更新說明」可隨時查看。
+   - 主畫面右上角的更新圖示由 AppUpdater 提供；有新版本時只在圖示右上角加上小紅點，點一下會開啟更新視窗
+   - 最下方的「關於與更新」區塊顯示目前版本與是否有新版本，點「檢查更新」會開啟更新視窗；GitHub 發行版另有「GitHub 頁面」
+   - 更新視窗（v1.7.0 起由共用元件 [AppUpdater](https://github.com/toober77/AppUpdater) 提供）顯示目前版本、最新版本與更新說明，開啟時會自動檢查，有新版本時可按「下載並安裝」：顯示下載進度（可取消），下載完成後開啟系統安裝畫面；若尚未允許「安裝未知的應用程式」，會先引導前往開啟，返回後自動繼續下載。也可以改從發佈頁下載
+6. **更新說明**（v1.7.0）：更新後第一次從桌面圖示開啟 App 時，會顯示這次改了什麼，只顯示一次（第一次安裝不顯示；從小工具或全螢幕條碼開啟時不顯示）；之後開啟更新視窗也可查看目前版本的更新說明。
 
 ## 三種桌面小工具
 
@@ -50,11 +50,11 @@
 | `github` | 發佈到 GitHub Releases 的 APK | 有：AppUpdater `updater-github`，GitHub Releases 靜默／手動檢查、下載並安裝更新 | 另含 `INTERNET`、`REQUEST_INSTALL_PACKAGES` 與更新用的 `FileProvider`（由 `updater-github` 自動合併） |
 | `play` | 日後上架 Google Play 的 AAB | AppUpdater `updater-play`：Google Play 應用程式內更新，無法使用時改開 Play 商店頁；不下載 APK | 不含 `REQUEST_INSTALL_PACKAGES` 與更新用的 `FileProvider` |
 
-主畫面的更新畫面（右上角小紅點圖示與「應用程式更新」區塊）放在共用程式碼 `app/src/main/.../UpdateSection.kt`，透過 AppUpdater 的 `Updater` 介面運作，兩個變體的程式碼相同。
+主畫面的更新畫面直接使用 AppUpdater `updater-compose` 的 `UpdateIconButton`（右上角圖示與小紅點）與 `AboutUpdateSection`（「關於與更新」區塊），兩個變體的程式碼相同。
 
 ### 共用更新元件 AppUpdater（git submodule）
 
-檢查更新與更新說明使用共用元件 [toober77/AppUpdater](https://github.com/toober77/AppUpdater)（git submodule，固定在 tag `v1.0.2`，位於 `AppUpdater/`）。下載原始碼請加上 `--recursive`：
+檢查更新與更新說明使用共用元件 [toober77/AppUpdater](https://github.com/toober77/AppUpdater)（git submodule，目前固定在 v1.1.0 測試版 commit `8e1adbf`，位於 `AppUpdater/`）。下載原始碼請加上 `--recursive`：
 
 ```bash
 git clone --recursive https://github.com/toober77/MobileBarcode.git
@@ -97,6 +97,8 @@ git submodule update --init       # 取得共用更新元件 AppUpdater（或 cl
 
 之後發佈 GitHub Release 一律使用 `./gradlew releaseGithub`（等同 `assembleGithubRelease`）；Google Play 使用 `./gradlew releasePlay`（等同 `bundlePlayRelease`）。
 
+- 發行變體、正式版簽章、`releaseGithub`／`releasePlay` 與 Play Manifest 檢查由 AppUpdater 的 Gradle 外掛 `com.github.toober77.appupdater.android-app` 提供。
+- 正式版簽章從 repo 外的 properties 檔讀取；可用環境變數 `MOBILEBARCODE_SIGNING_PROPERTIES` 或 Gradle 參數 `-Pappupdater.signingProperties=/path/to/file` 指定其他路徑。找不到時 release 不簽章，仍可建置。
 - minSdk 26（Android 8.0）、targetSdk 35
 - Kotlin + Jetpack Compose（App 畫面）、RemoteViews（小工具）
 - 條碼以 [ZXing core](https://github.com/zxing/zxing) 的 Code 39 編碼產生，模組寬度取整數像素以確保邊緣清晰
@@ -119,9 +121,8 @@ git submodule update --init       # 取得共用更新元件 AppUpdater（或 cl
 | `BarcodeWidgetProvider.kt` | 三種桌面小工具與共用的更新邏輯 |
 | `WidgetSizing.kt` | 小工具條碼尺寸與倒數秒數計算（純 Kotlin） |
 | `FullscreenBarcodeActivity.kt` | 滿版橫向條碼畫面 |
-| `MainActivity.kt` | 設定畫面；接上 AppUpdater 的靜默檢查、更新視窗與更新說明 |
-| `UpdateSection.kt` | 主畫面右上角更新圖示（小紅點）與「應用程式更新」區塊（檢查更新、查看更新說明） |
-| `AppUpdater/` | 共用更新元件（git submodule，tag v1.0.2）：`updater-core`、`updater-github`、`updater-play` |
+| `MainActivity.kt` | 設定畫面；使用 AppUpdater 的更新圖示、「關於與更新」區塊與更新說明 |
+| `AppUpdater/` | 共用更新元件（git submodule，v1.1.0 測試版 `8e1adbf`）：`build-logic`、`updater-core`、`updater-github`、`updater-play`、`updater-compose` |
 
 ### 發行變體專屬（`app/src/github/`）
 
