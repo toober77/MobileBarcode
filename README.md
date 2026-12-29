@@ -20,7 +20,7 @@
    - 開啟 App 主畫面時，背景靜默查詢 GitHub Releases 最新版本，每天最多一次；查詢失敗會安靜略過，不會顯示任何錯誤
    - **不會自動跳出更新提示**，也不會在桌面小工具或全螢幕條碼畫面檢查更新，結帳顯示條碼不受影響
    - 有新版本時，只在主畫面右上角的更新圖示加上小紅點；點一下會開啟更新視窗
-   - 最下方的「應用程式更新」區塊顯示目前版本與是否有新版本，並提供「檢查更新」按鈕（開啟更新視窗）與「查看更新說明」按鈕
+   - 最下方的「應用程式更新」區塊顯示目前版本與是否有新版本，並提供「檢查更新」按鈕（開啟更新視窗）與「查看更新說明」按鈕；有新版本時，點「發現新版本」文字也會開啟更新視窗
    - 更新視窗（v1.7.0 起由共用元件 [AppUpdater](https://github.com/toober77/AppUpdater) 提供）顯示目前版本、最新版本與更新說明，可手動「檢查更新」，有新版本時可按「下載並安裝」：顯示下載進度（可取消），下載完成後開啟系統安裝畫面；若尚未允許「安裝未知的應用程式」，會先引導前往開啟，返回後自動繼續下載。也可以改從發佈頁下載
 6. **更新說明**（v1.7.0）：更新後第一次從桌面圖示開啟 App 時，會顯示這次改了什麼，只顯示一次（第一次安裝不顯示；從小工具或全螢幕條碼開啟時不顯示）；「應用程式更新」區塊的「查看更新說明」可隨時查看。
 
@@ -54,7 +54,7 @@
 
 ### 共用更新元件 AppUpdater（git submodule）
 
-檢查更新與更新說明使用共用元件 [toober77/AppUpdater](https://github.com/toober77/AppUpdater)（git submodule，固定在 tag `v1.0.1`，位於 `AppUpdater/`）。下載原始碼請加上 `--recursive`：
+檢查更新與更新說明使用共用元件 [toober77/AppUpdater](https://github.com/toober77/AppUpdater)（git submodule，固定在 tag `v1.0.2`，位於 `AppUpdater/`）。下載原始碼請加上 `--recursive`：
 
 ```bash
 git clone --recursive https://github.com/toober77/MobileBarcode.git
@@ -121,7 +121,7 @@ git submodule update --init       # 取得共用更新元件 AppUpdater（或 cl
 | `FullscreenBarcodeActivity.kt` | 滿版橫向條碼畫面 |
 | `MainActivity.kt` | 設定畫面；接上 AppUpdater 的靜默檢查、更新視窗與更新說明 |
 | `UpdateSection.kt` | 主畫面右上角更新圖示（小紅點）與「應用程式更新」區塊（檢查更新、查看更新說明） |
-| `AppUpdater/` | 共用更新元件（git submodule，tag v1.0.1）：`updater-core`、`updater-github`、`updater-play` |
+| `AppUpdater/` | 共用更新元件（git submodule，tag v1.0.2）：`updater-core`、`updater-github`、`updater-play` |
 
 ### 發行變體專屬（`app/src/github/`）
 
@@ -131,6 +131,7 @@ git submodule update --init       # 取得共用更新元件 AppUpdater（或 cl
 
 ## 版本紀錄
 
+- **v1.7.1**：更新共用元件 AppUpdater 至 v1.0.2，修正從舊版升級時不會顯示更新說明的問題；「發現新版本」文字可點擊開啟更新視窗；Google Play 版的彈性更新不會再在使用中自動重啟 App
 - **v1.7.0**：新增「更新說明」（更新後第一次從桌面圖示開啟時顯示一次，設定頁可隨時查看）；檢查更新改用共用元件 AppUpdater（git submodule v1.0.1），點右上角更新圖示或「檢查更新」會開啟更新視窗；包含 v1.6.1 的亮度卡在最亮自動補恢復修正
 - **v1.6.1**：修正燈泡調到最亮後，若 App 被系統關閉導致亮度卡在最亮的問題（下次開啟 App、回到主畫面或小工具更新時自動補恢復原本亮度）；建置拆分為 `github`／`play` 兩個發行變體（GitHub 發佈版含 App 內檢查更新）
 - **v1.6.0**：新增不打擾的 App 內檢查更新（GitHub Releases）：主畫面每天最多靜默檢查一次，有新版只顯示小紅點；可手動檢查、下載並安裝更新

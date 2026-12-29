@@ -1,6 +1,7 @@
 package com.github.toober77.mobilebarcode
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -95,6 +97,13 @@ fun UpdateSection(
                 },
                 color = if (hasUpdate) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = if (hasUpdate) FontWeight.Bold else FontWeight.Normal,
+                modifier = if (hasUpdate) {
+                    Modifier
+                        .clickable(role = Role.Button, onClick = onCheckUpdate)
+                        .padding(vertical = 4.dp)
+                } else {
+                    Modifier
+                },
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(onClick = onCheckUpdate) { Text("檢查更新") }
