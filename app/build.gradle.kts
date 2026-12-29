@@ -17,8 +17,8 @@ android {
     defaultConfig {
         applicationId = "com.github.toober77.mobilebarcode"
         minSdk = 26
-        versionCode = 11
-        versionName = "1.7.2-test"
+        versionCode = 12
+        versionName = "1.7.2"
     }
 
     buildTypes {

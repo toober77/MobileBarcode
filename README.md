@@ -54,7 +54,7 @@
 
 ### 共用更新元件 AppUpdater（git submodule）
 
-檢查更新與更新說明使用共用元件 [toober77/AppUpdater](https://github.com/toober77/AppUpdater)（git submodule，目前固定在 v1.1.0 測試版 commit `8e1adbf`，位於 `AppUpdater/`）。下載原始碼請加上 `--recursive`：
+檢查更新與更新說明使用共用元件 [toober77/AppUpdater](https://github.com/toober77/AppUpdater)（git submodule，目前固定在尚未打 tag 的 v1.1.0 commit `8e1adbf`，位於 `AppUpdater/`）。下載原始碼請加上 `--recursive`：
 
 ```bash
 git clone --recursive https://github.com/toober77/MobileBarcode.git
@@ -122,7 +122,7 @@ git submodule update --init       # 取得共用更新元件 AppUpdater（或 cl
 | `WidgetSizing.kt` | 小工具條碼尺寸與倒數秒數計算（純 Kotlin） |
 | `FullscreenBarcodeActivity.kt` | 滿版橫向條碼畫面 |
 | `MainActivity.kt` | 設定畫面；使用 AppUpdater 的更新圖示、「關於與更新」區塊與更新說明 |
-| `AppUpdater/` | 共用更新元件（git submodule，v1.1.0 測試版 `8e1adbf`）：`build-logic`、`updater-core`、`updater-github`、`updater-play`、`updater-compose` |
+| `AppUpdater/` | 共用更新元件（git submodule，尚未打 tag 的 v1.1.0 `8e1adbf`）：`build-logic`、`updater-core`、`updater-github`、`updater-play`、`updater-compose` |
 
 ### 發行變體專屬（`app/src/github/`）
 
@@ -132,6 +132,7 @@ git submodule update --init       # 取得共用更新元件 AppUpdater（或 cl
 
 ## 版本紀錄
 
+- **v1.7.2**：更新入口改版，使用 AppUpdater 的更新圖示與「關於與更新」區塊；建置改用 AppUpdater 共用 Gradle 外掛。AppUpdater 固定在 commit `8e1adbf`（尚未打 tag 的 v1.1.0）
 - **v1.7.1**：更新共用元件 AppUpdater 至 v1.0.2，修正從舊版升級時不會顯示更新說明的問題；「發現新版本」文字可點擊開啟更新視窗；Google Play 版的彈性更新不會再在使用中自動重啟 App
 - **v1.7.0**：新增「更新說明」（更新後第一次從桌面圖示開啟時顯示一次，設定頁可隨時查看）；檢查更新改用共用元件 AppUpdater（git submodule v1.0.1），點右上角更新圖示或「檢查更新」會開啟更新視窗；包含 v1.6.1 的亮度卡在最亮自動補恢復修正
 - **v1.6.1**：修正燈泡調到最亮後，若 App 被系統關閉導致亮度卡在最亮的問題（下次開啟 App、回到主畫面或小工具更新時自動補恢復原本亮度）；建置拆分為 `github`／`play` 兩個發行變體（GitHub 發佈版含 App 內檢查更新）
