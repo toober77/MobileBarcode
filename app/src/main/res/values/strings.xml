@@ -12,4 +12,8 @@
     <string name="toast_need_permission">請開啟「修改系統設定」權限，才能用燈泡調整亮度</string>
     <string name="toast_brightness_on">螢幕亮度已調到最亮</string>
     <string name="toast_brightness_off">已恢復原本亮度</string>
+    <string name="release_notes">v1.7.0
+・新增「更新說明」：更新後第一次從桌面圖示開啟時，會顯示這次改了什麼，只顯示一次；設定頁也能隨時查看。
+・檢查更新改用共用元件，下載進度和「安裝未知應用程式」的引導更穩定。
+・修正：燈泡調到最亮時如果 app 被系統關掉，亮度可能一直停在最亮；現在下次開啟會自動恢復原本亮度。</string>
 </resources>

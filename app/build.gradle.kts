@@ -14,8 +14,8 @@ android {
         applicationId = "com.github.toober77.mobilebarcode"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "1.6.1"
+        versionCode = 9
+        versionName = "1.7.0"
     }
 
     // 發行管道：github（含 GitHub Releases 檢查更新）與 play（Google Play，不含自我更新）
@@ -84,7 +84,23 @@ dependencies {
     implementation(libs.zxing.core)
 
     testImplementation(libs.junit)
-    // 單元測試使用真正的 org.json（Android 內建版本在 JVM 測試中只是空殼）；只有 github 版的更新測試需要
-    "testGithubImplementation"(libs.org.json)
     debugImplementation(libs.compose.ui.tooling)
+
+    // 共用更新元件 AppUpdater（git submodule）
+    // GitHub 版：查 GitHub Release + 下載 APK + 安裝
+    "githubImplementation"(project(":updater-github"))
+    // Play 版：Google Play 應用程式內更新，或打開 Play 商店頁（不含 APK 下載與安裝權限）
+    "playImplementation"(project(":updater-play"))
+}
+
+// 建議的便利指令：APK 給 GitHub、bundle 給 Play
+tasks.register("releaseGithub") {
+    group = "build"
+    description = "建置 GitHub 版 APK"
+    dependsOn("assembleGithubRelease")
+}
+tasks.register("releasePlay") {
+    group = "build"
+    description = "建置 Play 版 AAB"
+    dependsOn("bundlePlayRelease")
 }
