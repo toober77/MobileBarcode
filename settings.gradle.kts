@@ -23,7 +23,7 @@ dependencyResolutionManagement {
 rootProject.name = "MobileBarcode"
 include(":app")
 
-// 共用更新元件 AppUpdater（git submodule，尚未打 tag 的 v1.1.0，commit 8e1adbf）
+// 共用更新元件 AppUpdater（git submodule，v1.1.1）
 include(":updater-core", ":updater-github", ":updater-play")
 project(":updater-core").projectDir = file("AppUpdater/updater-core")
 project(":updater-github").projectDir = file("AppUpdater/updater-github")

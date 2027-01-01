@@ -12,8 +12,7 @@
     <string name="toast_need_permission">請開啟「修改系統設定」權限，才能用燈泡調整亮度</string>
     <string name="toast_brightness_on">螢幕亮度已調到最亮</string>
     <string name="toast_brightness_off">已恢復原本亮度</string>
-    <string name="release_notes">v1.7.2
-・更新入口改版：主畫面右上角只留一個更新圖示，有新版時會出現紅點。
-・畫面最下面改為「關於與更新」區塊，可以看目前版本、檢查更新，GitHub 版還能開啟 GitHub 頁面；更新視窗裡就看得到本版說明。
-・更新元件升級到新版（共用設定）。</string>
+    <string name="release_notes">v1.7.3
+・改善：更新入口只留在畫面最下面的「應用程式更新」，移除右上角的更新圖示。
+・改善：更新元件升級，「應用程式更新」的紅點與更新狀態會即時同步。</string>
 </resources>

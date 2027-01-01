@@ -67,7 +67,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.delay
 import com.github.toober77.appupdater.ReleaseNotes
 import com.github.toober77.appupdater.compose.AboutUpdateSection
-import com.github.toober77.appupdater.compose.UpdateIconButton
 
 class MainActivity : ComponentActivity() {
     override fun onResume() {
@@ -141,10 +140,7 @@ private fun SettingsScreen() {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("手機條碼", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            UpdateIconButton()
-        }
+        Text("手機條碼", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
 
         // ---- 條碼輸入 ----
         OutlinedTextField(
@@ -272,7 +268,7 @@ private fun SettingsScreen() {
                 },
             ) { Text(label) }
         }
-        // ---- 關於與更新：共用元件 AppUpdater ----
+        // ---- 應用程式更新：唯一的更新入口，共用元件 AppUpdater ----
         AboutUpdateSection(releaseNotes = stringResource(R.string.release_notes))
         Spacer(Modifier.height(24.dp))
     }
